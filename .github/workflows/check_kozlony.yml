@@ -1,0 +1,44 @@
+name: Magyar Közlöny notifier
+ 
+on:
+  schedule:
+    # Runs every day at 07:00 UTC (09:00 Budapest time in summer, 08:00 in winter)
+    - cron: "0 7 * * *"
+  workflow_dispatch:   # allows manual run from GitHub Actions UI
+ 
+jobs:
+  check-and-notify:
+    runs-on: ubuntu-latest
+ 
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+ 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+ 
+      # No pip installs needed — script uses only the standard library
+ 
+      - name: Restore last-seen state
+        uses: actions/cache@v4
+        with:
+          path: last_seen.json
+          key: kozlony-state-${{ github.run_id }}
+          restore-keys: |
+            kozlony-state-
+ 
+      - name: Run notifier
+        env:
+          EMAIL_SENDER:   ${{ secrets.EMAIL_SENDER }}
+          EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
+          EMAIL_RECEIVER: ${{ secrets.EMAIL_RECEIVER }}
+        run: python check_kozlony.py
+ 
+      - name: Save last-seen state
+        uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: last_seen.json
+          key: kozlony-state-${{ github.run_id }}
